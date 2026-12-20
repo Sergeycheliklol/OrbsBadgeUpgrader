@@ -21,6 +21,7 @@ import {
 } from "./badges";
 import { showAchievementCornerToast, showRewardCornerToast } from "./cornerToast";
 import { settings } from "./settings";
+import { scheduleOwnBadgeStatusSync } from "./statusSync";
 
 export const DEFAULT_STARTING_CRYSTALS = 1300;
 export const BASE_MESSAGE_REWARD = 5;
@@ -669,6 +670,8 @@ export async function initOrbsUpgraderState(forceReload = false): Promise<OrbsUp
 
     syncVoiceTimerState();
     scheduleMiniBoostExpiry();
+    const display = getActiveDisplayBadge(state);
+    scheduleOwnBadgeStatusSync(display.level, display.prestigeLevel);
     emitStateChange(true);
     return state;
 }
@@ -898,6 +901,8 @@ export async function upgradeBadgeToNextLevel(): Promise<{ ok: boolean; error?: 
         totalSpent: state.totalSpent + cost
     };
     await persistState();
+    const display = getActiveDisplayBadge(state);
+    scheduleOwnBadgeStatusSync(display.level, display.prestigeLevel);
     emitStateChange(true);
     return { ok: true, newLevel: next.level };
 }
@@ -935,6 +940,8 @@ export async function activatePrestigeRebirth(): Promise<{ ok: boolean; error?: 
     };
     grantAchievementsIfEligible();
     await persistState();
+    const display = getActiveDisplayBadge(state);
+    scheduleOwnBadgeStatusSync(display.level, display.prestigeLevel);
     emitStateChange(true);
     return { ok: true, newPrestige: nextPrestige };
 }
@@ -962,6 +969,8 @@ export async function unlockPrestige6Badge(): Promise<{ ok: boolean; error?: str
         totalSpent: state.totalSpent + PRESTIGE_6_BADGE_COST
     };
     await persistState();
+    const display = getActiveDisplayBadge(state);
+    scheduleOwnBadgeStatusSync(display.level, display.prestigeLevel);
     emitStateChange(true);
     return { ok: true };
 }
@@ -981,6 +990,8 @@ export async function equipBadgeLevel(targetLevel: number): Promise<{ ok: boolea
         equippedLevel: lv
     };
     await persistState();
+    const display = getActiveDisplayBadge(state);
+    scheduleOwnBadgeStatusSync(display.level, display.prestigeLevel);
     emitStateChange(true);
     return { ok: true };
 }
@@ -993,6 +1004,8 @@ export async function resetOrbsProgress(): Promise<void> {
         inVoice: isCurrentUserInVoice()
     };
     await persistState();
+    const display = getActiveDisplayBadge(state);
+    scheduleOwnBadgeStatusSync(display.level, display.prestigeLevel);
     emitStateChange(true);
 }
 

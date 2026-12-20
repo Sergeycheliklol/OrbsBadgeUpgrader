@@ -117,6 +117,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    gap: 4px;
     padding: 1px 7px;
     border-radius: 10px;
     font-size: 11px;
@@ -129,6 +130,15 @@
     margin-left: auto;
     flex-shrink: 0;
     white-space: nowrap;
+}
+
+.vc-orbs-nav-update-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #fde047;
+    box-shadow: 0 0 8px rgba(253, 224, 71, 0.85);
+    flex-shrink: 0;
 }
 
 /* ===== Main Page Layout ===== */
@@ -1578,4 +1588,63 @@
     font-weight: 900;
     color: #86efac;
     line-height: 1.25;
+}
+
+/* ===== Plugin Update Notification Banner ===== */
+.vc-orbs-update-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 13px 16px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(88, 101, 242, 0.22));
+    border: 1px solid rgba(253, 224, 71, 0.52);
+    box-shadow: 0 6px 24px rgba(245, 158, 11, 0.14);
+}
+
+.vc-orbs-update-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.vc-orbs-update-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: #fef08a;
+}
+
+.vc-orbs-update-sub {
+    font-size: 12px;
+    color: var(--text-normal, #dbdee1);
+}
+
+.vc-orbs-update-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.vc-orbs-update-close {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(15, 16, 20, 0.35);
+    color: var(--text-muted, #b5bac1);
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.16s ease, color 0.16s ease;
+}
+
+.vc-orbs-update-close:hover {
+    background: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
 }

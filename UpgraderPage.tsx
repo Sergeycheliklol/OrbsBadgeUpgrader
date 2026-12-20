@@ -49,6 +49,7 @@ import {
     useOrbsUpgraderState
 } from "./store";
 import { mountUnstableShardPortal } from "./UnstableShardPortal";
+import { dismissUpdateBanner, openExternalUrl, usePluginUpdateState } from "./updateChecker";
 
 interface SparkParticle {
     id: number;
@@ -134,6 +135,7 @@ function AchievementGlyph({ kind }: { kind: OrbsAchievementDef["icon"]; }) {
 
 export function UpgraderPage() {
     const state = useOrbsUpgraderState();
+    const updateInfo = usePluginUpdateState();
     const [selectedLevel, setSelectedLevel] = useState<number>(state.equippedLevel);
     const [busy, setBusy] = useState(false);
     const [confirmReset, setConfirmReset] = useState(false);
@@ -310,6 +312,44 @@ export function UpgraderPage() {
     return (
         <div className="vc-orbs-page">
             <div className="vc-orbs-container">
+                {/* Баннер доступного обновления плагина с GitHub Releases */}
+                {updateInfo.hasUpdate && !updateInfo.dismissed && updateInfo.latestVersion && (
+                    <div className="vc-orbs-update-banner" role="status">
+                        <div className="vc-orbs-update-meta">
+                            <span className="vc-orbs-update-title">
+                                Доступно обновление OrbsBadgeUpgrader v{updateInfo.latestVersion} (у вас v{updateInfo.currentVersion})
+                            </span>
+                            <span className="vc-orbs-update-sub">
+                                Скачайте и запустите новый установщик — он автоматически обновит плагин и сохранит весь ваш прогресс.
+                            </span>
+                        </div>
+                        <div className="vc-orbs-update-actions">
+                            <Button
+                                size="small"
+                                variant="primary"
+                                onClick={() => openExternalUrl(updateInfo.downloadUrl)}
+                            >
+                                Скачать установщик (.exe)
+                            </Button>
+                            <Button
+                                size="small"
+                                variant="secondary"
+                                onClick={() => openExternalUrl(updateInfo.releaseUrl)}
+                            >
+                                Страница релиза
+                            </Button>
+                            <button
+                                type="button"
+                                className="vc-orbs-update-close"
+                                title="Скрыть до следующего перезапуска"
+                                onClick={dismissUpdateBanner}
+                            >
+                                ×
+                            </button>
+                        </div>
+                    </div>
+                )}
+
                 {/* Верхняя панель с рангом Престижа, Счастливым часом, Мини-бустом и балансом */}
                 <div className="vc-orbs-header">
                     <div className="vc-orbs-header-top">

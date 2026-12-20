@@ -173,3 +173,29 @@ export function showAchievementCornerToast({
 
     pushToastElement(toast, 3600);
 }
+
+export function showUpdateCornerToast({ latestVersion }: { latestVersion: string; }) {
+    if (!settings.store.showCornerToasts) return;
+
+    const toast = document.createElement("div");
+    toast.className = "vc-orbs-corner-toast is-achievement";
+
+    toast.appendChild(createCrystalIconSvg());
+
+    const textWrap = document.createElement("div");
+    textWrap.className = "vc-orbs-corner-toast-col";
+
+    const titleEl = document.createElement("span");
+    titleEl.className = "vc-orbs-corner-toast-ach-title";
+    titleEl.textContent = `Обновление OrbsBadgeUpgrader v${latestVersion}`;
+
+    const subEl = document.createElement("span");
+    subEl.className = "vc-orbs-corner-toast-ach-reward";
+    subEl.textContent = "Откройте «Прокачка Orbs», чтобы скачать";
+
+    textWrap.appendChild(titleEl);
+    textWrap.appendChild(subEl);
+    toast.appendChild(textWrap);
+
+    pushToastElement(toast, 4500);
+}

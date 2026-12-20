@@ -32,7 +32,16 @@ import {
     UpgradeCrystalIcon
 } from "./badges";
 import { mountCornerToastOverlay, unmountCornerToastOverlay } from "./cornerToast";
-import { settings } from "./settings";
+import { registerSyncToggleListener, settings } from "./settings";
+import {
+    clearOwnBadgeFromCustomStatus,
+    clearRemoteBadgeCache,
+    readRemoteOrbsBadgeFromPresence,
+    scanExistingPresences,
+    scheduleOwnBadgeStatusSync,
+    startStatusSync,
+    stopStatusSync
+} from "./statusSync";
 import {
     addDevCrystals,
     getActiveDisplayBadge,
@@ -45,6 +54,14 @@ import {
     useOrbsUpgraderState
 } from "./store";
 import { mountUnstableShardPortal, unmountUnstableShardPortal } from "./UnstableShardPortal";
+import {
+    checkForPluginUpdates,
+    openExternalUrl,
+    PLUGIN_VERSION,
+    startUpdateChecker,
+    stopUpdateChecker,
+    usePluginUpdateState
+} from "./updateChecker";
 import { UpgraderPage } from "./UpgraderPage";
 
 export const ORBS_UPGRADER_ROUTE = "/orbs-upgrader";
@@ -82,11 +99,13 @@ function OrbsNavIcon({ className }: { className?: string; size?: string; color?:
 
 function OrbsSidebarTab({ selectionPath }: { selectionPath: string; }) {
     const state = useOrbsUpgraderState();
+    const updateInfo = usePluginUpdateState();
     const display = getActiveDisplayBadge(state);
     const info = getLevelInfo(display.level, display.prestigeLevel);
     const title = formatBadgeTitle(display.level, display.prestigeLevel);
     const roman = getPrestigeRoman(state.prestigeLevel);
     const selected = typeof selectionPath === "string" && selectionPath.startsWith(ORBS_UPGRADER_ROUTE);
+    const showUpdateDot = updateInfo.hasUpdate && !updateInfo.dismissed;
 
     const navLabel = isPrestige6(state.prestigeLevel)
         ? (state.prestige6Unlocked ? "Престиж VI" : `VI • ${(PRESTIGE_6_BADGE_COST / 1000).toFixed(1)}к`)
@@ -102,9 +121,10 @@ function OrbsSidebarTab({ selectionPath }: { selectionPath: string; }) {
         >
             <span
                 className="vc-orbs-nav-badge"
-                title={title}
-                style={{ borderColor: info.accentColor }}
+                title={showUpdateDot ? `${title} • Доступно обновление v${updateInfo.latestVersion}!` : title}
+                style={{ borderColor: showUpdateDot ? "#fde047" : info.accentColor }}
             >
+                {showUpdateDot && <span className="vc-orbs-nav-update-dot" />}
                 {navLabel}
             </span>
         </PrivateChannelLinkButton>
@@ -133,24 +153,34 @@ function getBadgeDescriptionWithPrestige(level: number, prestigeLevel: number): 
     return `${info.description} Эффект Престижа ${roman}: ${PRESTIGE_EFFECT_DESCRIPTIONS[prestigeLevel]}.`;
 }
 
-function buildUpgradedDirectoryBadge(baseBadge: any, userId: string): DirectoryBadge {
+function resolveUserOrbsBadge(userId: string): { level: number; prestigeLevel: number; isSelf: boolean; } | null {
+    const currentUserId = AuthenticationStore?.getId?.() ?? UserStore?.getCurrentUser?.()?.id;
+    if (currentUserId && userId === currentUserId) {
+        const display = getActiveDisplayBadge(getOrbsUpgraderState());
+        return { level: display.level, prestigeLevel: display.prestigeLevel, isSelf: true };
+    }
+    const remote = readRemoteOrbsBadgeFromPresence(userId);
+    if (!remote) return null;
+    return { level: remote.tier, prestigeLevel: remote.prestige, isSelf: false };
+}
+
+function buildUpgradedDirectoryBadge(baseBadge: any, userId: string, resolved: { level: number; prestigeLevel: number; isSelf: boolean; }): DirectoryBadge {
     const state = getOrbsUpgraderState();
-    const display = getActiveDisplayBadge(state);
-    const info = getLevelInfo(display.level, display.prestigeLevel);
-    const title = formatBadgeTitle(display.level, display.prestigeLevel);
-    const infoLabel = formatBadgeInfoLabel(display.level, display.prestigeLevel);
-    const dataUrl = getBadgeDataUrl(display.level, display.prestigeLevel);
+    const info = getLevelInfo(resolved.level, resolved.prestigeLevel);
+    const title = formatBadgeTitle(resolved.level, resolved.prestigeLevel);
+    const infoLabel = formatBadgeInfoLabel(resolved.level, resolved.prestigeLevel);
+    const dataUrl = getBadgeDataUrl(resolved.level, resolved.prestigeLevel);
 
     return {
         ...(baseBadge ?? {}),
         badge_id: baseBadge?.badge_id ?? NATIVE_ORB_BADGE_ID,
         name: title,
-        description: getBadgeDescriptionWithPrestige(display.level, display.prestigeLevel),
+        description: getBadgeDescriptionWithPrestige(resolved.level, resolved.prestigeLevel),
         info_label: infoLabel,
         rarity: info.rarity,
         simple_icon_url: dataUrl,
         complex_icon_static_url: dataUrl,
-        obtained_at: baseBadge?.obtained_at ?? state.obtainedAt,
+        obtained_at: baseBadge?.obtained_at ?? (resolved.isSelf ? state.obtainedAt : undefined),
         is_earnable: false,
         owned: true,
         hidden: false,
@@ -226,28 +256,33 @@ const OrbsProfileBadgeProvider: ProfileBadge = {
     id: "orbs_upgrader_provider",
     position: BadgePosition.START,
     getBadges({ userId }) {
-        const currentUserId = AuthenticationStore?.getId?.() ?? UserStore?.getCurrentUser?.()?.id;
-        if (!currentUserId || userId !== currentUserId) return [];
+        if (!userId) return [];
+
+        const resolved = resolveUserOrbsBadge(userId);
+        if (!resolved) return [];
 
         // If user already owns Discord's native orb_profile_badge, we upgrade it in-place to avoid duplicates
         if (hasNativeOrbBadge(userId)) return [];
 
         const state = getOrbsUpgraderState();
-        const display = getActiveDisplayBadge(state);
-        const info = getLevelInfo(display.level, display.prestigeLevel);
-        const title = formatBadgeTitle(display.level, display.prestigeLevel);
-        const infoLabel = formatBadgeInfoLabel(display.level, display.prestigeLevel);
-        const dataUrl = getBadgeDataUrl(display.level, display.prestigeLevel);
+        const info = getLevelInfo(resolved.level, resolved.prestigeLevel);
+        const title = formatBadgeTitle(resolved.level, resolved.prestigeLevel);
+        const infoLabel = formatBadgeInfoLabel(resolved.level, resolved.prestigeLevel);
+        const dataUrl = getBadgeDataUrl(resolved.level, resolved.prestigeLevel);
+
+        const badgeId = resolved.isSelf
+            ? `${CUSTOM_BADGE_ID_PREFIX}p${resolved.prestigeLevel}_l${resolved.level}`
+            : `${CUSTOM_BADGE_ID_PREFIX}remote_${userId}_p${resolved.prestigeLevel}_l${resolved.level}`;
 
         return [{
-            id: `${CUSTOM_BADGE_ID_PREFIX}p${display.prestigeLevel}_l${display.level}`,
+            id: badgeId,
             description: title,
             name: title,
-            detail: getBadgeDescriptionWithPrestige(display.level, display.prestigeLevel),
+            detail: getBadgeDescriptionWithPrestige(resolved.level, resolved.prestigeLevel),
             infoLabel,
             iconSrc: dataUrl,
             largeIconSrc: dataUrl,
-            obtainedAt: state.obtainedAt,
+            obtainedAt: resolved.isSelf ? state.obtainedAt : undefined,
             rarity: info.rarity,
             position: BadgePosition.START
         }];
@@ -256,39 +291,75 @@ const OrbsProfileBadgeProvider: ProfileBadge = {
 
 export default definePlugin({
     name: "OrbsBadgeUpgrader",
-    description: "Локальная прокачка значка Orbs: 5 уровней, 5 Престижей (I–V) с аурами и коронами, фарм кристаллов за активность, выбор облика и статистика.",
+    description: "Локальная прокачка значка Orbs: 5 уровней, 6 Престижей (I–VI), фарм кристаллов, Счастливый час, осколки и синхронизация значков через статус Discord.",
     tags: ["Appearance", "Fun", "Customisation"],
     authors: [{ name: "Sergeycheliklol", id: 0n }],
-    dependencies: ["BadgeAPI"],
+    dependencies: ["BadgeAPI", "UserSettingsAPI"],
     settings,
 
     settingsAboutComponent: () => {
         const st = useOrbsUpgraderState();
+        const upd = usePluginUpdateState();
         return (
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", padding: "12px 14px", borderRadius: 10, background: "var(--background-secondary, #2b2d31)", border: "1px solid var(--background-modifier-accent, rgba(255,255,255,0.08))" }}>
-                <span style={{ fontSize: 13, color: "var(--text-normal, #dbdee1)" }}>
-                    Кристаллы прокачки: <b>{st.balance.toLocaleString("ru-RU")}</b>
-                </span>
-                <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                    <Button
-                        size="small"
-                        variant="secondary"
-                        onClick={() => {
-                            mountUnstableShardPortal();
-                            triggerUnstableShardDrop(true);
-                        }}
-                    >
-                        Тест дропа
-                    </Button>
-                    <Button
-                        size="small"
-                        variant="primary"
-                        onClick={() => {
-                            void addDevCrystals(100_000);
-                        }}
-                    >
-                        +100 000 Orbs (Dev)
-                    </Button>
+            <div style={{ display: "flex", flexDirection: "column", gap: 10, padding: "12px 14px", borderRadius: 10, background: "var(--background-secondary, #2b2d31)", border: "1px solid var(--background-modifier-accent, rgba(255,255,255,0.08))" }}>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
+                    <span style={{ fontSize: 13, color: "var(--text-normal, #dbdee1)" }}>
+                        Версия: <b>v{PLUGIN_VERSION}</b>
+                        {upd.hasUpdate && upd.latestVersion
+                            ? <span style={{ color: "#fde047", marginLeft: 8 }}>• Доступна v{upd.latestVersion}!</span>
+                            : upd.error
+                                ? <span style={{ color: "#fca5a5", marginLeft: 8 }}>• {upd.error}</span>
+                                : upd.lastCheckedAt > 0
+                                    ? <span style={{ color: "#4ade80", marginLeft: 8 }}>• Актуальная версия</span>
+                                    : null}
+                    </span>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                        {upd.hasUpdate && upd.latestVersion ? (
+                            <Button
+                                size="small"
+                                variant="primary"
+                                onClick={() => openExternalUrl(upd.downloadUrl)}
+                            >
+                                Скачать v{upd.latestVersion}
+                            </Button>
+                        ) : (
+                            <Button
+                                size="small"
+                                variant="secondary"
+                                disabled={upd.checking}
+                                onClick={() => void checkForPluginUpdates(true)}
+                            >
+                                {upd.checking ? "Проверка..." : "Проверить обновления"}
+                            </Button>
+                        )}
+                    </div>
+                </div>
+
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", paddingTop: 10, borderTop: "1px solid var(--background-modifier-accent, rgba(255,255,255,0.07))" }}>
+                    <span style={{ fontSize: 13, color: "var(--text-normal, #dbdee1)" }}>
+                        Кристаллы прокачки: <b>{st.balance.toLocaleString("ru-RU")}</b>
+                    </span>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                        <Button
+                            size="small"
+                            variant="secondary"
+                            onClick={() => {
+                                mountUnstableShardPortal();
+                                triggerUnstableShardDrop(true);
+                            }}
+                        >
+                            Тест дропа
+                        </Button>
+                        <Button
+                            size="small"
+                            variant="primary"
+                            onClick={() => {
+                                void addDevCrystals(100_000);
+                            }}
+                        >
+                            +100 000 Orbs (Dev)
+                        </Button>
+                    </div>
                 </div>
             </div>
         );
@@ -376,6 +447,7 @@ export default definePlugin({
     flux: {
         CONNECTION_OPEN() {
             mountUnstableShardPortal();
+            scanExistingPresences();
             void initOrbsUpgraderState(true);
         }
     },
@@ -384,11 +456,26 @@ export default definePlugin({
         addProfileBadge(OrbsProfileBadgeProvider);
         mountCornerToastOverlay();
         mountUnstableShardPortal();
+        registerSyncToggleListener(enabled => {
+            if (enabled) {
+                const display = getActiveDisplayBadge(getOrbsUpgraderState());
+                scheduleOwnBadgeStatusSync(display.level, display.prestigeLevel, true);
+                scanExistingPresences();
+            } else {
+                clearOwnBadgeFromCustomStatus();
+                clearRemoteBadgeCache();
+            }
+        });
+        startStatusSync();
         startActivityTracking();
+        startUpdateChecker();
         void initOrbsUpgraderState();
     },
 
     stop() {
+        stopUpdateChecker();
+        registerSyncToggleListener(null);
+        stopStatusSync();
         stopActivityTracking();
         unmountUnstableShardPortal();
         unmountCornerToastOverlay();
@@ -415,14 +502,12 @@ export default definePlugin({
 
     transformProfileBadges(profile: { userId?: string; } | null, badges: any[]) {
         if (!Array.isArray(badges) || !profile?.userId) return badges;
-        const currentUserId = AuthenticationStore?.getId?.() ?? UserStore?.getCurrentUser?.()?.id;
-        if (!currentUserId || profile.userId !== currentUserId) return badges;
+        const resolved = resolveUserOrbsBadge(profile.userId);
+        if (!resolved) return badges;
 
-        const state = getOrbsUpgraderState();
-        const display = getActiveDisplayBadge(state);
-        const title = formatBadgeTitle(display.level, display.prestigeLevel);
-        const infoLabel = formatBadgeInfoLabel(display.level, display.prestigeLevel);
-        const dataUrl = getBadgeDataUrl(display.level, display.prestigeLevel);
+        const title = formatBadgeTitle(resolved.level, resolved.prestigeLevel);
+        const infoLabel = formatBadgeInfoLabel(resolved.level, resolved.prestigeLevel);
+        const dataUrl = getBadgeDataUrl(resolved.level, resolved.prestigeLevel);
 
         return badges.map(badge => {
             if (!badge || badge.id !== NATIVE_ORB_LEGACY_ID) return badge;
@@ -432,21 +517,21 @@ export default definePlugin({
                 iconSrc: dataUrl,
                 largeIconSrc: dataUrl,
                 name: title,
-                detail: getBadgeDescriptionWithPrestige(display.level, display.prestigeLevel),
+                detail: getBadgeDescriptionWithPrestige(resolved.level, resolved.prestigeLevel),
                 infoLabel
             };
         });
     },
 
     mapDirectoryBadges(userId: string, badges: any[]) {
-        if (!Array.isArray(badges)) return badges;
-        const currentUserId = UserStore?.getCurrentUser?.()?.id;
-        if (!currentUserId || userId !== currentUserId) return badges;
+        if (!Array.isArray(badges) || !userId) return badges;
+        const resolved = resolveUserOrbsBadge(userId);
+        if (!resolved) return badges;
 
         return badges.map(badge => {
             if (!badge) return badge;
             if (badge.badge_id === NATIVE_ORB_BADGE_ID || String(badge.badge_id) === String(NATIVE_ORB_BADGE_ID)) {
-                return buildUpgradedDirectoryBadge(badge, userId);
+                return buildUpgradedDirectoryBadge(badge, userId, resolved);
             }
             return badge;
         });
@@ -454,10 +539,10 @@ export default definePlugin({
 
     mapSingleDirectoryBadge(userId: string | undefined, badge: any) {
         if (!badge || !userId) return badge;
-        const currentUserId = UserStore?.getCurrentUser?.()?.id;
-        if (!currentUserId || userId !== currentUserId) return badge;
+        const resolved = resolveUserOrbsBadge(userId);
+        if (!resolved) return badge;
         if (badge.badge_id === NATIVE_ORB_BADGE_ID || String(badge.badge_id) === String(NATIVE_ORB_BADGE_ID)) {
-            return buildUpgradedDirectoryBadge(badge, userId);
+            return buildUpgradedDirectoryBadge(badge, userId, resolved);
         }
         return badge;
     }

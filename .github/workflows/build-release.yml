@@ -40,6 +40,14 @@ jobs:
           Get-ChildItem -Path "." -File | Where-Object { $_.Extension -in ".ts", ".tsx", ".css" } | ForEach-Object {
             Copy-Item -Path $_.FullName -Destination $targetDir -Force
           }
+          $releaseVersion = "1.0.${{ github.run_number }}"
+          $updFile = Join-Path $targetDir "updateChecker.ts"
+          if (Test-Path $updFile) {
+            $content = Get-Content $updFile -Raw -Encoding UTF8
+            $content = $content -replace 'export const PLUGIN_VERSION = "[^"]+";', "export const PLUGIN_VERSION = `"$releaseVersion`";"
+            [System.IO.File]::WriteAllText($updFile, $content, [System.Text.UTF8Encoding]::new($false))
+            Write-Host "Stamped PLUGIN_VERSION = $releaseVersion"
+          }
           Write-Host "Copied plugin files:"
           Get-ChildItem -Path $targetDir -File | Select-Object Name, Length
 
