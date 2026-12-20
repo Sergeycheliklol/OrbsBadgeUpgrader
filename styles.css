@@ -158,14 +158,37 @@
 /* ===== Header ===== */
 .vc-orbs-header {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 16px;
+    flex-direction: column;
+    gap: 12px;
     padding: 16px 20px;
     border-radius: 14px;
     background: var(--background-secondary, #2b2d31);
     border: 1px solid var(--background-modifier-accent, rgba(255, 255, 255, 0.08));
+}
+
+.vc-orbs-header-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px;
+}
+
+.vc-orbs-header-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding-top: 12px;
+    border-top: 1px solid var(--background-modifier-accent, rgba(255, 255, 255, 0.07));
+}
+
+.vc-orbs-header-controls-group {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
 }
 
 .vc-orbs-header-title-wrap {
@@ -228,6 +251,112 @@
     background: var(--background-tertiary, #1e1f22);
     color: #c084fc;
     border: 1px solid rgba(192, 132, 252, 0.35);
+}
+
+.vc-orbs-mult-pill.is-happy-hour {
+    color: #fef08a;
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.25), rgba(234, 88, 12, 0.22));
+    border-color: rgba(253, 224, 71, 0.65);
+    box-shadow: 0 0 16px rgba(245, 158, 11, 0.24);
+}
+
+@keyframes vcOrbsHappyGlow {
+    0%, 100% {
+        box-shadow: 0 0 14px rgba(251, 191, 36, 0.34), inset 0 0 10px rgba(254, 240, 138, 0.14);
+        border-color: rgba(253, 224, 71, 0.72);
+    }
+    50% {
+        box-shadow: 0 0 24px rgba(245, 158, 11, 0.6), inset 0 0 14px rgba(254, 240, 138, 0.26);
+        border-color: rgba(255, 251, 235, 0.92);
+    }
+}
+
+.vc-orbs-happy-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 900;
+    letter-spacing: 0.03em;
+    color: #fffbeb;
+    background: linear-gradient(135deg, #f59e0b, #ea580c, #eab308);
+    border: 1px solid rgba(254, 240, 138, 0.85);
+    animation: vcOrbsHappyGlow 2.2s ease-in-out infinite;
+    white-space: nowrap;
+}
+
+.vc-orbs-happy-timer {
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(15, 16, 20, 0.42);
+    color: #fef08a;
+    font-size: 11px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+.vc-orbs-boost-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(251, 191, 36, 0.55);
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.26), rgba(234, 88, 12, 0.22));
+    color: #fef08a;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: transform 0.14s ease, filter 0.18s ease, opacity 0.18s ease;
+    font-variant-numeric: tabular-nums;
+}
+
+.vc-orbs-boost-btn:hover:not(:disabled) {
+    filter: brightness(1.16);
+    transform: translateY(-1px);
+}
+
+.vc-orbs-boost-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    border-color: var(--background-modifier-accent, rgba(255, 255, 255, 0.14));
+    background: var(--background-tertiary, #1e1f22);
+    color: var(--text-muted, #949ba4);
+}
+
+.vc-orbs-boost-btn.is-active {
+    opacity: 1;
+    border-color: rgba(253, 224, 71, 0.82);
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.34), rgba(234, 88, 12, 0.3));
+    color: #fef08a;
+}
+
+.vc-orbs-action-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    border: 1px solid rgba(56, 189, 248, 0.42);
+    background: rgba(56, 189, 248, 0.14);
+    color: #e0f2fe;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: filter 0.18s ease, transform 0.14s ease;
+}
+
+.vc-orbs-action-chip:hover {
+    filter: brightness(1.15);
+    transform: translateY(-1px);
+}
+
+.vc-orbs-action-chip.is-dev {
+    border-color: rgba(192, 132, 252, 0.48);
+    background: rgba(168, 85, 247, 0.18);
+    color: #f3e8ff;
 }
 
 .vc-orbs-balance-pill {
@@ -904,6 +1033,32 @@
     color: #4ade80;
 }
 
+
+.vc-orbs-stat-row.is-boosted-row {
+    background: linear-gradient(90deg, rgba(245, 158, 11, 0.14), rgba(30, 31, 34, 0.96));
+    border: 1px solid rgba(251, 191, 36, 0.34);
+}
+
+.vc-orbs-stat-val.is-happy-gold {
+    color: #fef08a;
+    text-shadow: 0 0 10px rgba(251, 191, 36, 0.42);
+}
+
+.vc-orbs-x2-tag {
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 900;
+    color: #1e1f22;
+    background: linear-gradient(135deg, #fef08a, #f59e0b);
+}
+
+.vc-orbs-info-pill.is-happy {
+    color: #fef08a;
+    background: rgba(245, 158, 11, 0.22);
+    border-color: rgba(253, 224, 71, 0.52);
+}
+
 /* ===== Footer & Two-Step Reset Confirmation ===== */
 .vc-orbs-footer-note {
     display: flex;
@@ -1126,11 +1281,11 @@
     filter: brightness(1.12);
 }
 
-/* ===== Global Translucent Bottom-Right Corner Toasts ===== */
+/* ===== Global Translucent Top-Right Corner Toasts ===== */
 @keyframes vcOrbsToastIn {
     0% {
         opacity: 0;
-        transform: translateY(12px) scale(0.95);
+        transform: translateY(-10px) scale(0.95);
     }
     100% {
         opacity: 1;
@@ -1145,14 +1300,14 @@
     }
     100% {
         opacity: 0;
-        transform: translateY(8px) scale(0.96);
+        transform: translateY(-8px) scale(0.96);
     }
 }
 
 .vc-orbs-toast-stack {
     position: fixed;
+    top: 48px;
     right: 20px;
-    bottom: 20px;
     z-index: 9999;
     display: flex;
     flex-direction: column;
@@ -1221,4 +1376,206 @@
     font-size: 12px;
     font-weight: 700;
     color: #fde047;
+}
+
+/* ===== Top-Right Unstable Shard Drop (React Portal) ===== */
+@keyframes vcOrbsShardSlideIn {
+    0% {
+        opacity: 0;
+        transform: translateX(48px) scale(0.94);
+    }
+    100% {
+        opacity: 1;
+        transform: translateX(0) scale(1);
+    }
+}
+
+@keyframes vcOrbsShardPulse {
+    0%, 100% {
+        transform: scale(1) rotate(-3deg);
+        filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.7));
+    }
+    50% {
+        transform: scale(1.13) rotate(4deg);
+        filter: drop-shadow(0 0 18px rgba(253, 224, 71, 0.92));
+    }
+}
+
+@keyframes vcOrbsShardCaughtFlash {
+    0% {
+        background: rgba(34, 197, 94, 0.48);
+        border-color: #86efac;
+        box-shadow: 0 0 38px rgba(34, 197, 94, 0.72);
+        transform: scale(1.04);
+    }
+    100% {
+        background: rgba(18, 42, 30, 0.94);
+        border-color: rgba(74, 222, 128, 0.78);
+        box-shadow: 0 10px 30px rgba(22, 163, 74, 0.36);
+        transform: scale(1);
+    }
+}
+
+.vc-orbs-shard-portal-root {
+    position: fixed;
+    top: 96px;
+    right: 20px;
+    z-index: 10000;
+    width: 318px;
+    max-width: calc(100vw - 32px);
+    pointer-events: none;
+    user-select: none;
+    font-family: var(--font-primary, "gg sans", sans-serif);
+}
+
+.vc-orbs-shard-card {
+    pointer-events: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    padding: 14px 15px 12px;
+    border-radius: 14px;
+    background: rgba(24, 26, 34, 0.94);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(168, 85, 247, 0.58);
+    box-shadow: 0 12px 34px rgba(0, 0, 0, 0.48), 0 0 24px rgba(168, 85, 247, 0.24);
+    color: #f2f3f5;
+    animation: vcOrbsShardSlideIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    overflow: hidden;
+}
+
+.vc-orbs-shard-card.is-happy-hour {
+    border-color: rgba(251, 191, 36, 0.72);
+    box-shadow: 0 12px 34px rgba(0, 0, 0, 0.48), 0 0 26px rgba(245, 158, 11, 0.3);
+}
+
+.vc-orbs-shard-card.is-caught {
+    animation: vcOrbsShardCaughtFlash 0.55s ease-out forwards;
+}
+
+.vc-orbs-shard-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.vc-orbs-shard-crystal-wrap {
+    width: 46px;
+    height: 46px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    background: radial-gradient(circle, rgba(168, 85, 247, 0.35), rgba(30, 31, 34, 0.92));
+    border: 1px solid rgba(253, 224, 71, 0.42);
+    animation: vcOrbsShardPulse 1.5s ease-in-out infinite;
+}
+
+.vc-orbs-shard-text-col {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+
+.vc-orbs-shard-title-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.vc-orbs-shard-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: #ffffff;
+    line-height: 1.2;
+}
+
+.vc-orbs-shard-x2-pill {
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 900;
+    color: #1e1f22;
+    background: linear-gradient(135deg, #fef08a, #f59e0b);
+}
+
+.vc-orbs-shard-sub {
+    font-size: 12px;
+    color: #b5bac1;
+    font-variant-numeric: tabular-nums;
+}
+
+.vc-orbs-shard-catch-btn {
+    width: 100%;
+    padding: 9px 14px;
+    border-radius: 10px;
+    border: 1px solid rgba(254, 240, 138, 0.55);
+    background: linear-gradient(135deg, #7c3aed, #ec4899, #f59e0b);
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    box-shadow: 0 4px 16px rgba(236, 72, 153, 0.34);
+    transition: transform 0.14s ease, filter 0.18s ease;
+}
+
+.vc-orbs-shard-catch-btn:hover:not(:disabled) {
+    filter: brightness(1.12);
+    transform: translateY(-1px);
+}
+
+.vc-orbs-shard-catch-btn:active:not(:disabled) {
+    transform: translateY(0px) scale(0.98);
+}
+
+.vc-orbs-shard-catch-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.vc-orbs-shard-timer-track {
+    width: 100%;
+    height: 5px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+    overflow: hidden;
+}
+
+.vc-orbs-shard-timer-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #ef4444, #f59e0b, #4ade80);
+    transition: width 60ms linear;
+}
+
+.vc-orbs-shard-caught-body {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 4px 0;
+}
+
+.vc-orbs-shard-check-wrap {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    background: rgba(34, 197, 94, 0.25);
+    border: 2px solid #4ade80;
+    color: #86efac;
+}
+
+.vc-orbs-shard-caught-title {
+    font-size: 15px;
+    font-weight: 900;
+    color: #86efac;
+    line-height: 1.25;
 }

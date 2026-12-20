@@ -34,13 +34,17 @@ import {
 import { mountCornerToastOverlay, unmountCornerToastOverlay } from "./cornerToast";
 import { settings } from "./settings";
 import {
+    addDevCrystals,
     getActiveDisplayBadge,
+    getHappyHourStatus,
     getOrbsUpgraderState,
     initOrbsUpgraderState,
     startActivityTracking,
     stopActivityTracking,
+    triggerUnstableShardDrop,
     useOrbsUpgraderState
 } from "./store";
+import { mountUnstableShardPortal, unmountUnstableShardPortal } from "./UnstableShardPortal";
 import { UpgraderPage } from "./UpgraderPage";
 
 export const ORBS_UPGRADER_ROUTE = "/orbs-upgrader";
@@ -85,7 +89,7 @@ function OrbsSidebarTab({ selectionPath }: { selectionPath: string; }) {
     const selected = typeof selectionPath === "string" && selectionPath.startsWith(ORBS_UPGRADER_ROUTE);
 
     const navLabel = isPrestige6(state.prestigeLevel)
-        ? (state.prestige6Unlocked ? "Престиж VI" : "VI • 11к")
+        ? (state.prestige6Unlocked ? "Престиж VI" : `VI • ${(PRESTIGE_6_BADGE_COST / 1000).toFixed(1)}к`)
         : (roman ? `Ур. ${state.level} • ${roman}` : `Ур. ${state.level}`);
 
     return (
@@ -109,13 +113,14 @@ function OrbsSidebarTab({ selectionPath }: { selectionPath: string; }) {
 
 function isTargetOrbsDirectoryBadge(badge?: DirectoryBadge): boolean {
     if (!badge) return false;
-    if (badge.badge_id === NATIVE_ORB_BADGE_ID || String(badge.badge_id) === String(NATIVE_ORB_BADGE_ID)) {
+    const raw = badge as any;
+    if (raw.badge_id === NATIVE_ORB_BADGE_ID || String(raw.badge_id) === String(NATIVE_ORB_BADGE_ID)) {
         return true;
     }
-    if (typeof badge.originalBadgeId === "string" && badge.originalBadgeId.startsWith(CUSTOM_BADGE_ID_PREFIX)) {
+    if (typeof raw.originalBadgeId === "string" && raw.originalBadgeId.startsWith(CUSTOM_BADGE_ID_PREFIX)) {
         return true;
     }
-    if (typeof badge.badge_id === "string" && badge.badge_id.includes(CUSTOM_BADGE_ID_PREFIX)) {
+    if (typeof raw.badge_id === "string" && raw.badge_id.includes(CUSTOM_BADGE_ID_PREFIX)) {
         return true;
     }
     return false;
@@ -151,7 +156,7 @@ function buildUpgradedDirectoryBadge(baseBadge: any, userId: string): DirectoryB
         hidden: false,
         tiers: [],
         userId
-    };
+    } as DirectoryBadge;
 }
 
 function OrbsDirectoryBottomCard() {
@@ -170,7 +175,8 @@ function OrbsDirectoryBottomCard() {
     const nextUpgradeCost = next ? getUpgradeCost(next.level, state.prestigeLevel) : null;
     const nextPrestigeCost = getNextPrestigeCost(state.prestigeLevel);
     const isAbsoluteMax = inPrestige6 && state.prestige6Unlocked;
-    const mult = getIncomeMultiplier(state.prestigeLevel).toFixed(2);
+    const happyHour = getHappyHourStatus(Date.now(), state);
+    const mult = (getIncomeMultiplier(state.prestigeLevel) * happyHour.multiplier).toFixed(2);
 
     return (
         <div className="vc-orbs-directory-card">
@@ -256,6 +262,38 @@ export default definePlugin({
     dependencies: ["BadgeAPI"],
     settings,
 
+    settingsAboutComponent: () => {
+        const st = useOrbsUpgraderState();
+        return (
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", padding: "12px 14px", borderRadius: 10, background: "var(--background-secondary, #2b2d31)", border: "1px solid var(--background-modifier-accent, rgba(255,255,255,0.08))" }}>
+                <span style={{ fontSize: 13, color: "var(--text-normal, #dbdee1)" }}>
+                    Кристаллы прокачки: <b>{st.balance.toLocaleString("ru-RU")}</b>
+                </span>
+                <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                    <Button
+                        size="small"
+                        variant="secondary"
+                        onClick={() => {
+                            mountUnstableShardPortal();
+                            triggerUnstableShardDrop(true);
+                        }}
+                    >
+                        Тест дропа
+                    </Button>
+                    <Button
+                        size="small"
+                        variant="primary"
+                        onClick={() => {
+                            void addDevCrystals(100_000);
+                        }}
+                    >
+                        +100 000 Orbs (Dev)
+                    </Button>
+                </div>
+            </div>
+        );
+    },
+
     patches: [
         {
             // 1. Add "/orbs-upgrader" to PrivateChannels active path list and inject "Прокачка Orbs" tab right under "Магазин" (Shop)
@@ -337,6 +375,7 @@ export default definePlugin({
 
     flux: {
         CONNECTION_OPEN() {
+            mountUnstableShardPortal();
             void initOrbsUpgraderState(true);
         }
     },
@@ -344,12 +383,14 @@ export default definePlugin({
     start() {
         addProfileBadge(OrbsProfileBadgeProvider);
         mountCornerToastOverlay();
+        mountUnstableShardPortal();
         startActivityTracking();
         void initOrbsUpgraderState();
     },
 
     stop() {
         stopActivityTracking();
+        unmountUnstableShardPortal();
         unmountCornerToastOverlay();
         removeProfileBadge(OrbsProfileBadgeProvider);
         activeDirectoryState = {};

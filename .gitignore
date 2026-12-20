@@ -1,3 +1,10 @@
 .DS_Store
 Thumbs.db
 *.log
+__pycache__/
+*.pyc
+installer/dist/
+installer/build/
+installer/*.spec
+release-out/
+Vencord/

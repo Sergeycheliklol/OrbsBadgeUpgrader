@@ -11,17 +11,17 @@ import { PRESTIGE_6_BADGE_DATA_URL } from "./prestige6Asset";
 
 export const MAX_LEVEL = 5;
 export const MAX_PRESTIGE = 6;
-export const PRESTIGE_6_BADGE_COST = 11000;
+export const PRESTIGE_6_BADGE_COST = 9900;
 
 export const PRESTIGE_ROMAN = ["", "I", "II", "III", "IV", "V", "VI"] as const;
 
 export const PRESTIGE_COSTS: readonly number[] = [
     0,      // unused (prestige 0)
-    2000,   // Престиж I
-    3500,   // Престиж II
-    5000,   // Престиж III
-    7000,   // Престиж IV
-    10000,  // Престиж V
+    1300,   // Престиж I
+    2300,   // Престиж II
+    3500,   // Престиж III
+    5000,   // Престиж IV
+    7000,   // Престиж V
     1       // Престиж VI (финальный переход за 1 кристалл)
 ] as const;
 
@@ -30,7 +30,7 @@ export const PRESTIGE_EFFECT_DESCRIPTIONS: readonly string[] = [
     "Светящаяся неоновая аура + 5 уникальных неоновых стихий",
     "Двойное золотое кольцо + 5 редких драгоценных камней",
     "Корона со звёздами + 5 природных и мистических стихий",
-    "Двойное орбитальное кольцо + 5 космических и вулканических форм",
+    "Титановый орбитальный кристалл в 5 неоновых цветах (алый, зелёный, циан, фиолет, золото)",
     "Императорская корона, вращающееся кольцо + 5 императорских реликвий",
     "Крылатая изумрудная реликвия — финальный эксклюзивный значок Престижа VI"
 ] as const;
@@ -77,7 +77,7 @@ export const ORBS_BADGE_LEVELS: readonly OrbsBadgeLevel[] = [
         baseTitle: "ORBS УР. «АДЕПТ»",
         infoLabel: "Сила кристаллов пробуждается • Ур. 2 • Получен",
         description: "Насыщенные неоново-голубые, сапфировые и пурпурные грани с мягким внутренним свечением вокруг центрального ромба.",
-        baseUpgradeCost: 450,
+        baseUpgradeCost: 320,
         rarity: BadgeRarity.RARE,
         accentColor: "#00e5ff",
         glowColor: "rgba(0, 174, 255, 0.56)"
@@ -88,7 +88,7 @@ export const ORBS_BADGE_LEVELS: readonly OrbsBadgeLevel[] = [
         baseTitle: "ORBS УР. «МАСТЕР»",
         infoLabel: "Грани отточены до блеска • Ур. 3 • Получен",
         description: "Отточенные грани с тонкой металлической оправой и усиленным внутренним сиянием.",
-        baseUpgradeCost: 900,
+        baseUpgradeCost: 650,
         rarity: BadgeRarity.EPIC,
         accentColor: "#00e676",
         glowColor: "rgba(16, 185, 129, 0.58)"
@@ -99,7 +99,7 @@ export const ORBS_BADGE_LEVELS: readonly OrbsBadgeLevel[] = [
         baseTitle: "ORBS УР. «ЭКСПЕРТ»",
         infoLabel: "Энергия на пределе • Ур. 4 • Получен",
         description: "Сверхнасыщенные грани с двойным кристаллическим бликом и увеличенной центральной звездой.",
-        baseUpgradeCost: 1800,
+        baseUpgradeCost: 1300,
         rarity: BadgeRarity.EPIC,
         accentColor: "#ff2a4b",
         glowColor: "rgba(255, 56, 36, 0.62)"
@@ -110,7 +110,7 @@ export const ORBS_BADGE_LEVELS: readonly OrbsBadgeLevel[] = [
         baseTitle: "ORBS УР. «ЛЕГЕНДА»",
         infoLabel: "Высшая форма кристалла Orbs • Ур. 5 • Получен",
         description: "Максимально яркие переливающиеся грани, благородная оправа и дополнительные искры по углам кристалла.",
-        baseUpgradeCost: 3500,
+        baseUpgradeCost: 2500,
         rarity: BadgeRarity.MYTHIC,
         accentColor: "#ffd700",
         glowColor: "rgba(255, 215, 0, 0.68)"
@@ -158,8 +158,7 @@ export function getUpgradeCost(targetLevel: number, prestigeLevel: number): numb
     const info = getLevelInfo(targetLevel);
     if (info.baseUpgradeCost === null) return null;
     const p = clampPrestige(prestigeLevel);
-    const scaled = info.baseUpgradeCost * (1 + p * 0.35);
-    return Math.round(scaled / 50) * 50;
+    return Math.round(info.baseUpgradeCost * (1 + p * 0.3));
 }
 
 export function getNextPrestigeCost(currentPrestige: number): number | null {
@@ -172,8 +171,9 @@ export function getIncomeMultiplier(prestigeLevel: number): number {
     return 1 + clampPrestige(prestigeLevel) * 0.25;
 }
 
-export function getActivityReward(baseReward: number, prestigeLevel: number): number {
-    return Math.ceil(baseReward * getIncomeMultiplier(prestigeLevel));
+export function getActivityReward(baseReward: number, prestigeLevel: number, eventMultiplier = 1): number {
+    const prestigeAdjusted = Math.ceil(baseReward * getIncomeMultiplier(prestigeLevel));
+    return Math.ceil(prestigeAdjusted * eventMultiplier);
 }
 
 export function formatBadgeTitle(level: number, prestigeLevel: number): string {
@@ -714,10 +714,10 @@ const PRESTIGE_PALETTES: Record<number, Record<number, LevelPalette>> = {
         }
     },
 
-    // Престиж IV (Орбитальные кольца): Титановый Пепел → Плазменный Кобальт → Ядовитый Нефрит → Кровавая Магма → Сверхновая
+    // Престиж IV (Единый титановый орбитальный стиль — меняется только неоновый цвет ядра и орбиты!)
     4: {
         1: {
-            // Титановый Пепел с алым ядром
+            // Титан + Алый (Красный)
             facets: [
                 ["#f1f5f9", "#94a3b8"],
                 ["#cbd5e1", "#475569"],
@@ -736,106 +736,95 @@ const PRESTIGE_PALETTES: Record<number, Record<number, LevelPalette>> = {
             innerGlow: "#ff2a4b",
             ringColors: ["#e2e8f0", "#ff2a4b", "#991b1b"],
             accentColor: "#f43f5e",
-            glowColor: "rgba(244, 63, 94, 0.52)"
+            glowColor: "rgba(244, 63, 94, 0.54)"
         },
         2: {
-            // Плазменный Кобальт
+            // Титан + Изумрудно-Зелёный
             facets: [
-                ["#ffffff", "#00d4ff"],
-                ["#38e8ff", "#0066ff"],
-                ["#0099ff", "#002299"],
-                ["#1d4ed8", "#071459"],
-                ["#00e5ff", "#0044cc"],
-                ["#00b0ff", "#0a1f7a"],
-                ["#60a5fa", "#0055ff"],
-                ["#e0f2fe", "#00b8ff"]
+                ["#f1f5f9", "#94a3b8"],
+                ["#cbd5e1", "#475569"],
+                ["#64748b", "#1e293b"],
+                ["#475569", "#0f172a"],
+                ["#94a3b8", "#334155"],
+                ["#64748b", "#1e293b"],
+                ["#cbd5e1", "#475569"],
+                ["#e2e8f0", "#64748b"]
             ],
-            diamondOuter: "#031a4d",
-            diamondInner: "#01081c",
-            diamondStroke: "#00f5ff",
-            starFill: "#ffffff",
-            starScale: 1.14,
-            innerGlow: "#00d4ff",
-            borderStroke: ["#ffffff", "#00d4ff", "#0044ff"],
-            borderWidth: 3.4,
-            ringColors: ["#ffffff", "#00d4ff", "#2563eb"],
-            accentColor: "#00d4ff",
-            glowColor: "rgba(0, 212, 255, 0.60)"
+            diamondOuter: "#042b16",
+            diamondInner: "#011208",
+            diamondStroke: "#00e676",
+            starFill: "#00e676",
+            starScale: 1.08,
+            innerGlow: "#00e676",
+            ringColors: ["#e2e8f0", "#00e676", "#047857"],
+            accentColor: "#00e676",
+            glowColor: "rgba(0, 230, 118, 0.54)"
         },
         3: {
-            // Ядовитый Нефрит и Чёрный Обсидиан
+            // Титан + Неоново-Голубой (Циан)
             facets: [
-                ["#ccff00", "#00e676"],
-                ["#00ff66", "#00695c"],
-                ["#00c853", "#042f2e"],
-                ["#065f46", "#021410"],
-                ["#76ff03", "#047857"],
-                ["#00e676", "#022c22"],
-                ["#00ff88", "#065f46"],
-                ["#d9f99d", "#00c853"]
+                ["#f1f5f9", "#94a3b8"],
+                ["#cbd5e1", "#475569"],
+                ["#64748b", "#1e293b"],
+                ["#475569", "#0f172a"],
+                ["#94a3b8", "#334155"],
+                ["#64748b", "#1e293b"],
+                ["#cbd5e1", "#475569"],
+                ["#e2e8f0", "#64748b"]
             ],
-            diamondOuter: "#031c10",
-            diamondInner: "#010a06",
-            diamondStroke: "#ccff00",
-            starFill: "#eeff41",
-            starScale: 1.18,
-            innerGlow: "#00ff66",
-            borderStroke: ["#eeff41", "#00ff66", "#047857"],
-            borderWidth: 3.8,
-            ringColors: ["#eeff41", "#00ff66", "#059669"],
-            accentColor: "#00ff66",
-            glowColor: "rgba(0, 255, 102, 0.60)"
+            diamondOuter: "#041e36",
+            diamondInner: "#010b17",
+            diamondStroke: "#00d4ff",
+            starFill: "#00d4ff",
+            starScale: 1.08,
+            innerGlow: "#00d4ff",
+            ringColors: ["#e2e8f0", "#00d4ff", "#1d4ed8"],
+            accentColor: "#00d4ff",
+            glowColor: "rgba(0, 212, 255, 0.56)"
         },
         4: {
-            // Кровавая Магма
+            // Титан + Неоново-Фиолетовый
             facets: [
-                ["#ffea00", "#ff3d00"],
-                ["#ff5500", "#b71c1c"],
-                ["#ff0033", "#5c0011"],
-                ["#b71c1c", "#2b0006"],
-                ["#ff9100", "#c62828"],
-                ["#ff1744", "#6b000f"],
-                ["#ff3d00", "#8e0000"],
-                ["#ffd600", "#ff003c"]
+                ["#f1f5f9", "#94a3b8"],
+                ["#cbd5e1", "#475569"],
+                ["#64748b", "#1e293b"],
+                ["#475569", "#0f172a"],
+                ["#94a3b8", "#334155"],
+                ["#64748b", "#1e293b"],
+                ["#cbd5e1", "#475569"],
+                ["#e2e8f0", "#64748b"]
             ],
-            diamondOuter: "#2b0106",
-            diamondInner: "#0d0001",
-            diamondStroke: "#ffae00",
-            starFill: "#fff5d6",
-            starScale: 1.25,
-            innerGlow: "#ff1744",
-            borderStroke: ["#ffea00", "#ff3d00", "#ff0033"],
-            borderWidth: 4.2,
-            doubleGlint: true,
-            ringColors: ["#ffea00", "#ff3d00", "#e11d48"],
-            accentColor: "#ff1744",
-            glowColor: "rgba(255, 23, 68, 0.66)"
+            diamondOuter: "#260536",
+            diamondInner: "#0f0117",
+            diamondStroke: "#d946ef",
+            starFill: "#d946ef",
+            starScale: 1.08,
+            innerGlow: "#c026d3",
+            ringColors: ["#e2e8f0", "#d946ef", "#6b21a8"],
+            accentColor: "#d946ef",
+            glowColor: "rgba(217, 70, 239, 0.56)"
         },
         5: {
-            // Сверхновая (Белое Солнце + Золото + Алое Пламя)
+            // Титан + Яркое Золото
             facets: [
-                ["#ffffff", "#fff59d"],
-                ["#ffff8d", "#ffd600"],
-                ["#ffab00", "#ff3d00"],
-                ["#ff5500", "#d50000"],
-                ["#ffffff", "#ffab00"],
-                ["#ffea00", "#ff1744"],
-                ["#fff9c4", "#ff6d00"],
-                ["#ffffff", "#ffd700"]
+                ["#f1f5f9", "#94a3b8"],
+                ["#cbd5e1", "#475569"],
+                ["#64748b", "#1e293b"],
+                ["#475569", "#0f172a"],
+                ["#94a3b8", "#334155"],
+                ["#64748b", "#1e293b"],
+                ["#cbd5e1", "#475569"],
+                ["#e2e8f0", "#64748b"]
             ],
-            diamondOuter: "#3b1000",
-            diamondInner: "#140400",
-            diamondStroke: "#ffffff",
-            starFill: "#ffffff",
-            starScale: 1.32,
-            innerGlow: "#ffea00",
-            borderStroke: ["#ffffff", "#ffea00", "#ff3d00"],
-            borderWidth: 4.8,
-            doubleGlint: true,
-            cornerSparks: true,
-            ringColors: ["#ffffff", "#ffea00", "#ff3d00"],
-            accentColor: "#ffab00",
-            glowColor: "rgba(255, 171, 0, 0.70)"
+            diamondOuter: "#302104",
+            diamondInner: "#140d01",
+            diamondStroke: "#ffd700",
+            starFill: "#ffd700",
+            starScale: 1.08,
+            innerGlow: "#ffd700",
+            ringColors: ["#e2e8f0", "#ffd700", "#b45309"],
+            accentColor: "#ffd700",
+            glowColor: "rgba(255, 215, 0, 0.58)"
         }
     },
 
@@ -1279,10 +1268,10 @@ ${backPrestigeLayers.join("\n")}
   </g>
   ${extraLayers.join("\n  ")}
   <polygon points="${dmPoints}" fill="url(#${uid}_dm)" stroke="${p.diamondStroke}" stroke-width="2.2" stroke-linejoin="round"/>
-  ${lv >= 2 ? `<polygon points="${dmInnerPoints}" fill="none" stroke="${p.diamondStroke}" stroke-opacity="0.48" stroke-width="1.1"/>` : ""}
-  ${lv >= 3 ? `<path d="${diagStarPath}" fill="${p.diamondStroke}" fill-opacity="0.72" transform="rotate(45 ${cx} ${cy})" class="starPulse"/>` : ""}
+  ${lv >= 2 && pr !== 4 ? `<polygon points="${dmInnerPoints}" fill="none" stroke="${p.diamondStroke}" stroke-opacity="0.48" stroke-width="1.1"/>` : ""}
+  ${lv >= 3 && pr !== 4 ? `<path d="${diagStarPath}" fill="${p.diamondStroke}" fill-opacity="0.72" transform="rotate(45 ${cx} ${cy})" class="starPulse"/>` : ""}
   <path d="${starPath}" fill="${p.starFill}" class="starPulse"/>
-  ${lv >= 4 ? `<circle cx="${cx}" cy="${cy}" r="${lv === 5 ? "5.2" : "4.2"}" fill="#ffffff" fill-opacity="0.78" class="starPulse"/>` : ""}
+  ${lv >= 4 && pr !== 4 ? `<circle cx="${cx}" cy="${cy}" r="${lv === 5 ? "5.2" : "4.2"}" fill="#ffffff" fill-opacity="0.78" class="starPulse"/>` : ""}
   ${sparksLayer}
 </g>
 ${frontPrestigeLayers.join("\n")}

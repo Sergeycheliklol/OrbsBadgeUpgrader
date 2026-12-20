@@ -1,0 +1,88 @@
+name: Build and Release Windows Installer
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-installer:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout OrbsBadgeUpgrader
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Clone official Vencord
+        shell: pwsh
+        run: |
+          git clone --depth 1 https://github.com/Vendicated/Vencord Vencord
+
+      - name: Copy plugin files into Vencord userplugins
+        shell: pwsh
+        run: |
+          $targetDir = "Vencord/src/userplugins/orbsBadgeUpgrader"
+          New-Item -ItemType Directory -Force -Path $targetDir | Out-Null
+          Get-ChildItem -Path "." -File | Where-Object { $_.Extension -in ".ts", ".tsx", ".css" } | ForEach-Object {
+            Copy-Item -Path $_.FullName -Destination $targetDir -Force
+          }
+          Write-Host "Copied plugin files:"
+          Get-ChildItem -Path $targetDir -File | Select-Object Name, Length
+
+      - name: Install pnpm matching Vencord packageManager
+        shell: pwsh
+        run: |
+          $pkg = Get-Content "Vencord/package.json" -Raw | ConvertFrom-Json
+          $pm = if ($pkg.packageManager) { $pkg.packageManager } else { "pnpm" }
+          Write-Host "Installing $pm ..."
+          npm install -g $pm
+          pnpm --version
+
+      - name: Build Vencord with OrbsBadgeUpgrader
+        shell: pwsh
+        working-directory: Vencord
+        run: |
+          pnpm install
+          pnpm build
+
+      - name: Prepare installer/dist and build OrbsBadgeUpgraderInstaller.exe
+        shell: pwsh
+        run: |
+          if (Test-Path "installer/dist") { Remove-Item "installer/dist" -Recurse -Force }
+          Copy-Item -Path "Vencord/dist" -Destination "installer/dist" -Recurse -Force
+          pip install --upgrade pip pyinstaller
+          Push-Location installer
+          pyinstaller --onefile --name OrbsBadgeUpgraderInstaller --distpath ../release-out --add-data "dist;dist" install.py
+          Pop-Location
+          Get-Item "release-out/OrbsBadgeUpgraderInstaller.exe" | Select-Object Name, Length
+
+      - name: Publish Release to GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: OrbsBadgeUpgrader v1.0.${{ github.run_number }}
+          make_latest: true
+          generate_release_notes: true
+          body: |
+            Автоматическая сборка установщика **OrbsBadgeUpgrader** для Windows (на базе актуального Vencord).
+
+            ### Быстрая установка
+            1. Скачайте **`OrbsBadgeUpgraderInstaller.exe`** ниже и запустите его.
+            2. Установщик автоматически найдёт `%AppData%\Vencord` (или установит Vencord через официальный `VencordInstallerCli.exe`), обновит файлы и перезапустит Discord.
+            3. Откройте **Настройки Discord → Vencord → Плагины** и включите **`OrbsBadgeUpgrader`**.
+          files: |
+            release-out/OrbsBadgeUpgraderInstaller.exe
